@@ -46,6 +46,8 @@ def main():
     ap.add_argument("--out", default=None, help="optional JSON file for the result")
     args = ap.parse_args()
 
+    # TF32 matmuls (used in the VAE decoder), as in the paper's evaluation.
+    torch.set_float32_matmul_precision("high")
     distributed = int(os.environ.get("WORLD_SIZE", 1)) > 1
     device = torch.device("cuda", int(os.environ.get("LOCAL_RANK", 0)))
     torch.cuda.set_device(device)
