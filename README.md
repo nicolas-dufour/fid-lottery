@@ -10,7 +10,9 @@ We release **25 SiT-B/2 networks trained on class-conditional ImageNet 256×256 
 same recipe and different training seeds**, each at 400k training steps. They are the
 SiT-B/2 @ 400k cell of the paper's training-seed × generation-seed panel. Their FID-50K
 spans 34.01 to 35.45 even though only the seed differs. We also release how much these
-networks disagree on each of 10 million starting noises ([per-noise variability](#per-noise-variability)).
+networks disagree on each of 10 million starting noises ([per-noise variability](#per-noise-variability)),
+and one network of each size, SiT-S/2 to SiT-XL/2, at 500k, 1M, 1.5M and 2M training steps
+([other sizes](#other-sizes-and-training-lengths)).
 
 Weights are on the Hugging Face Hub: [`nicolas-dufour/fid-lottery`](https://huggingface.co/nicolas-dufour/fid-lottery).
 
@@ -72,6 +74,39 @@ FID-50K at 400k steps, as mean ± standard deviation over 10 generation seeds pe
 Across the 25 networks the mean is 34.76. The standard deviation of the per-network means
 is 0.42, while redrawing samples from a fixed network moves FID by 0.15.
 
+## Other sizes and training lengths
+
+The paper's scaling panel trains 25 networks of each size for 2M steps. From it we release
+the network with training seed 3279 of each size at 500k, 1M, 1.5M and 2M steps:
+
+```python
+net = load_sit(seed=3279, model="sit_xl_2", step=2_000_000, device="cuda")
+```
+
+```bash
+python sample.py --model sit_l_2 --step 1000000 --seeds 3279
+torchrun --nproc_per_node=8 evaluate_fid.py --model sit_xl_2 --step 2000000 --seed 3279
+```
+
+FID-50K of the released networks, as mean ± standard deviation over 10 generation seeds:
+
+| model | `model=` | parameters | 500k | 1M | 1.5M | 2M |
+|---|---|---:|---:|---:|---:|---:|
+| SiT-S/2 | `sit_s_2` | 33M | 54.91 ± 0.18 | 46.95 ± 0.19 | 43.27 ± 0.21 | 41.35 ± 0.20 |
+| SiT-B/2 | `sit_b_2` | 130M | 31.79 ± 0.17 | 26.27 ± 0.18 | 24.29 ± 0.13 | 23.23 ± 0.18 |
+| SiT-L/2 | `sit_l_2` | 458M | 19.45 ± 0.13 | 16.16 ± 0.11 | 15.27 ± 0.10 | 14.98 ± 0.10 |
+| SiT-XL/2 | `sit_xl_2` | 675M | 18.49 ± 0.11 | 15.33 ± 0.11 | 14.63 ± 0.16 | 14.45 ± 0.12 |
+
+For comparison, the mean and standard deviation of FID-50K across the networks of the panel
+(25 per cell, except 20 for SiT-S/2 and 21 for SiT-B/2 at 2M):
+
+| model | 500k | 1M | 1.5M | 2M |
+|---|---:|---:|---:|---:|
+| SiT-S/2 | 54.49 ± 0.49 | 46.54 ± 0.46 | 43.13 ± 0.43 | 41.29 ± 0.75 |
+| SiT-B/2 | 32.14 ± 0.34 | 26.51 ± 0.23 | 24.42 ± 0.18 | 23.29 ± 0.27 |
+| SiT-L/2 | 19.09 ± 0.32 | 15.95 ± 0.23 | 15.04 ± 0.20 | 14.78 ± 0.24 |
+| SiT-XL/2 | 18.02 ± 0.30 | 15.19 ± 0.21 | 14.51 ± 0.19 | 14.46 ± 0.20 |
+
 ## Per-noise variability
 
 Starting the 25 networks from the same noise and class shows how much the training seed
@@ -113,6 +148,7 @@ its variability move by up to about 0.6%.
 | | |
 |---|---|
 | network | SiT-B/2: 12 blocks, width 768, 12 heads, patch 2, adaLN-Zero, 130M parameters |
+| other sizes | SiT-S/2: 12 blocks, width 384, 6 heads · SiT-L/2: 24 blocks, width 1024, 16 heads · SiT-XL/2: 28 blocks, width 1152, 16 heads; same recipe |
 | input | `stabilityai/sd-vae-ft-ema` latents (4×32×32), per-channel normalised |
 | objective | flow matching, x_t = t·x + (1−t)·ε, velocity target ε − x, logit-normal(0, 1) time sampling |
 | conditioning | one-hot ImageNet class, 10% label dropout for guidance |
